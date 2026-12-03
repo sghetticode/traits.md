@@ -2,8 +2,10 @@
  * App state lives in hooks: useTraitTest and useDescriptionGenerator.
  * See src/README.md for source map. */
 
+import { useEffect, useRef } from 'react'
 import { useTraitTest } from '@/hooks/useTraitTest'
 import { useDescriptionGenerator } from '@/hooks/useDescriptionGenerator'
+import { installDevConsole, type DevConsoleDeps } from '@/lib/devConsole'
 import { downloadMarkdown } from '@/lib/exportMarkdown'
 import { recordDownload } from '@/lib/storage'
 import { Header } from '@/components/Header'
@@ -17,6 +19,16 @@ export function App() {
   const test = useTraitTest()
   const generator = useDescriptionGenerator()
   const { state } = test
+
+  // Dev server only: regenDesc() in the browser console
+  const devConsole = useRef<DevConsoleDeps>({ generate: generator.generate, describe: test.describe })
+  useEffect(() => {
+    devConsole.current = { generate: generator.generate, describe: test.describe }
+  })
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    return installDevConsole(() => devConsole.current)
+  }, [])
 
   // Load model in background while user takes test
   function handleStart() {
