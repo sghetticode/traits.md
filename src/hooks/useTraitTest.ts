@@ -1,15 +1,13 @@
 import { useEffect, useReducer } from 'react'
-import type { FactorResults } from '@/factors'
+import type { FactorResults } from '@/data/factors'
 import { items, LAST_PAGE, type Item } from '@/data/items'
 import type { Rating } from '@/data/ratings'
-import { gradeTest, logResults } from '@/lib/scoring'
+import { gradeTest } from '@/lib/scoring'
+import { traitsJSON } from '@/generator'
 import { loadSession, saveSession, textKey, type Session } from '@/lib/storage'
 
-/*
- Test page 0 shows instructions with start btn enabled.
- Once started nav btns are enabled and start btn is disabled.
- Going back to the instructions page shouldn't undo this.
-*/
+/* Before the test starts, page 0 shows the instructions and start button.
+ * Once started, navigation is available and start stays hidden on the instructions page. */
 
 export interface TestState extends Session {
   status: 'idle' | 'scoring'
@@ -23,6 +21,7 @@ export type TestAction =
   | { type: 'prev' }
   | { type: 'submit'; results: FactorResults }
   | { type: 'scored'; description: string | null }
+  | { type: 'described'; results: FactorResults; description: string | null }
 
 const clampPage = (page: number) => Math.min(LAST_PAGE, Math.max(0, page))
 
@@ -51,6 +50,9 @@ export function testReducer(state: TestState, action: TestAction): TestState {
         started: false,
         page: 0,
       }
+    case 'described':
+      // Dev console regeneration: replace results and description without resetting the test
+      return { ...state, results: action.results, description: action.description }
   }
 }
 
@@ -74,9 +76,8 @@ export function useTraitTest() {
 
     // Actions log here rather than in the reducer, so each log line prints once per click
     start() {
-      console.log('User started test')
+      console.log('Trait test started')
       dispatch({ type: 'start' })
-      console.log('Rendered test panel 1')
     },
     answer(item: Item, rating: Rating) {
       console.log(`${textKey(item.text)}: ${rating}`)
@@ -95,13 +96,16 @@ export function useTraitTest() {
     submit(): FactorResults {
       console.log('Trait test submitted')
       console.log('Grading trait test...')
-      const graded = gradeTest(answers, items)
-      logResults(graded)
-      dispatch({ type: 'submit', results: graded })
-      return graded
+      const testResults = gradeTest(answers, items)
+      console.log(`Trait test results:\n${traitsJSON(testResults)}`)
+      dispatch({ type: 'submit', results: testResults })
+      return testResults
     },
     scored(description: string | null) {
       dispatch({ type: 'scored', description })
+    },
+    describe(results: FactorResults, description: string | null) {
+      dispatch({ type: 'described', results, description })
     },
   }
 }

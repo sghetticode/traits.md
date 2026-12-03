@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { FactorResults } from '@/factors'
+import type { FactorResults } from '@/data/factors'
 import { generateDescription, preloadGenerator } from '@/generator'
 
 // Wraps Transformers.js model
