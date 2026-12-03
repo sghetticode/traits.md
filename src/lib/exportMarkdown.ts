@@ -1,4 +1,5 @@
-import { factors, factorNames, formatPercentage, setRange, type FactorResults } from '@/factors'
+import { factors, factorNames, type FactorResults } from '@/data/factors'
+import { formatPercentage, setRange } from '@/lib/scoring'
 
 // Build traits Markdown file with Frontmatter
 export function buildMarkdown(results: FactorResults, description: string | null): string {
@@ -13,7 +14,9 @@ export function buildMarkdown(results: FactorResults, description: string | null
 
   const frontmatter = `---\n${lines.toLowerCase()}\n---`
 
-  let markdown = frontmatter + `\n
+  let markdown =
+    frontmatter +
+    `\n
 # TRAITS.md
 
 ## Agent Instructions
@@ -24,7 +27,10 @@ interactions to the person you're working with.
 ### Personality Description
 `
 
-  if (description) markdown += `\n${description}\n`
+  if (description) {
+    // Remove any newlines from the description and replace with a space
+    markdown += `\n${description.trim().replace(/([.!?])(?:\s*\n\s*)+/g, '$1 ')}\n`
+  }
 
   return markdown
 }

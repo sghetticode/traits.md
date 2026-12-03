@@ -1,4 +1,4 @@
-import { factors, type FactorResults } from '@/factors'
+import { factors, type FactorResults } from '@/data/factors'
 import { items, LAST_PAGE } from '@/data/items'
 import { RATINGS, type Rating } from '@/data/ratings'
 import type { Answers } from '@/lib/scoring'
@@ -22,7 +22,6 @@ const fresh = (): Session => ({
   description: null,
 })
 
-// Before the React port, answers were keyed by item text: lowercased, trailing period removed
 export function textKey(text: string): string {
   return text.toLowerCase().replace(/\.$/, '')
 }
@@ -46,7 +45,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function readAnswers(): Answers {
-  const stored = readJSON('answers')
+  const stored = readJSON('selectedAnswers')
   if (!isRecord(stored)) return {}
 
   const answers: Answers = {}
@@ -61,7 +60,7 @@ function readAnswers(): Answers {
 }
 
 // Valid only with all five factors, each with a finite total and POMP
-function readResults(): FactorResults | null {
+export function readResults(): FactorResults | null {
   const stored = readJSON('testResults')
   if (!isRecord(stored)) return null
 
@@ -78,12 +77,11 @@ function readResults(): FactorResults | null {
   return results
 }
 
-/*
- Read and validate the saved session, invalid falls back to fresh value
- Safe for React StrictMode to call more than once
-*/
+/* Read and validate the saved session, invalid falls back to fresh value
+ * Safe for React StrictMode to call more than once */
+
 export function loadSession(): Session {
-  // Clear all local data an hour after the results file was downloaded
+  // Clear all local data an hour after results are downloaded
   const downloadTimestamp = Number(localStorage.getItem('downloadTimestamp'))
   if (downloadTimestamp && Date.now() - downloadTimestamp > HOUR) {
     localStorage.clear()
@@ -95,9 +93,9 @@ export function loadSession(): Session {
   // Saved results win outright: show them, and drop the finished test's progress
   const results = readResults()
   if (results) {
-    localStorage.removeItem('answers')
+    localStorage.removeItem('selectedAnswers')
     localStorage.removeItem('testStarted')
-    localStorage.removeItem('panelRendered')
+    localStorage.removeItem('activeTestPage')
 
     const description = localStorage.getItem('traitDescription')
     return {
@@ -108,7 +106,7 @@ export function loadSession(): Session {
   }
 
   const started = localStorage.getItem('testStarted') === 'true'
-  const page = Number(localStorage.getItem('panelRendered'))
+  const page = Number(localStorage.getItem('activeTestPage'))
 
   return {
     started,
@@ -122,26 +120,29 @@ export function loadSession(): Session {
 // Save session to localStorage, remove keys with empty values
 export function saveSession(session: Session) {
   if (session.results && !session.started && !Object.keys(session.answers).length) {
-    localStorage.removeItem('panelRendered')
+    localStorage.removeItem('activeTestPage')
   } else {
-    localStorage.setItem('panelRendered', String(session.page))
+    localStorage.setItem('activeTestPage', String(session.page))
   }
-  
-  if (session.started) localStorage.setItem('testStarted', 'true')
-  else localStorage.removeItem('testStarted')
-  
+
+  if (session.started) {
+    localStorage.setItem('testStarted', 'true')
+  } else {
+    localStorage.removeItem('testStarted')
+  }
+
   if (Object.keys(session.answers).length) {
-    localStorage.setItem('answers', JSON.stringify(session.answers))
+    localStorage.setItem('selectedAnswers', JSON.stringify(session.answers))
   } else {
-    localStorage.removeItem('answers')
+    localStorage.removeItem('selectedAnswers')
   }
-  
+
   if (session.results) {
     localStorage.setItem('testResults', JSON.stringify(session.results))
   } else {
     localStorage.removeItem('testResults')
   }
-  
+
   if (session.description === null) {
     localStorage.removeItem('traitDescription')
   } else {
@@ -149,7 +150,7 @@ export function saveSession(session: Session) {
   }
 }
 
-// Start the one-hour countdown to clearing local data. Called by the Download click handler only
+// Start one-hour countdown to clear all local data
 export function recordDownload() {
   localStorage.setItem('downloadTimestamp', String(Date.now()))
 }
