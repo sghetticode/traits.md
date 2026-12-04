@@ -18,14 +18,6 @@ type WorkerEvent =
   | { type: 'result'; text: string }
   | { type: 'error'; message: string }
 
-const DESC_GEN_RULES = `Description generation rules:
-- write a single sentence for each factor (total of 5 sentences)
-- describe tendencies associated with the range of each factor
-- do not inlude the names of ranges in the description
-- the tone should be observational; avoid speculating about abilities
-- use present tense in second person, e.g., you/your
-- never write an introduction or conclusion`
-
 type DescriptionDraft = {
   text: string
   grade: 'pending' | 'pass' | 'fail' | 'error'
@@ -98,15 +90,31 @@ export function preloadGenerator() {
   getWorker().postMessage({ type: 'load' })
 }
 
-function gatherTraitData(results: FactorResults): string {
+function getTraitData(results: FactorResults): string {
   return factors
     .map((factor) => {
-      const name = factorNames[factor]
+      const name = factorNames[factor].toLowerCase()
       const pomp = results[factor].pomp
-      const range = setRange(pomp)
-      return `${name}:\n  range: ${range}`
+      const range = setRange(pomp).toLowerCase()
+
+      return `Trait: ${name}, Range: ${range}`
     })
     .join('\n')
+}
+
+export function traitsJSON(results: FactorResults): string {
+  const json = JSON.stringify(
+    factors.map((factor, index) => ({
+      trait: index + 1,
+      name: factorNames[factor],
+      pomp: results[factor].pomp,
+      range: setRange(results[factor].pomp),
+    })),
+    null,
+    2,
+  )
+
+  return json
 }
 
 function requestGeneration(
@@ -126,6 +134,13 @@ function requestGeneration(
   })
 }
 
+const DESC_GEN_RULES =
+  '- describe tendencies that reflect the given range of each personality trait\n' +
+  '- use relevant adjectives in place of ranges (low end, low, mid range, high, high end)\n' +
+  '- write in second person present tense, e.g., you/your\n' +
+  '- use a positive yet observational tone\n' +
+  '- do not write a conclusion or introduction'
+
 // Generate personality description based on trait test results
 export async function generateDescription(
   results: FactorResults,
@@ -134,17 +149,18 @@ export async function generateDescription(
   const run = ++draftRun
   const drafts: DescriptionDraft[] = []
   saveDrafts(run, drafts)
-  // Local model system prompt
+
   const messages: Message[] = [
     {
+      // Local model system prompt
       role: 'system',
-      content: `Follow every rule when generating output:\n\n${DESC_GEN_RULES}`,
+      content: `Follow each of these rules when generating output:\n\n${DESC_GEN_RULES}`,
     },
-    // Prompt for generating a description
     {
+      // Prompt for generating a description
       role: 'user',
-      content: `Write a personality description based on the provided trait test results:\n
-${gatherTraitData(results)}`,
+      content: `Write a personality description based on the following traits. Write one sentence
+for each of them without stating the names or ranges of the traits.\n\n${getTraitData(results)}`,
     },
   ]
 
@@ -163,7 +179,10 @@ ${gatherTraitData(results)}`,
       console.log('Regenerating description...')
     }
 
-    const draft = await requestGeneration(messages, onProgress, label)
+    // Draft description is normalized by replacing post-sentence newlines with a space
+    const draft = (await requestGeneration(messages, onProgress, label))
+      .trim()
+      .replace(/([.!?…]["'”’)\]]*)(?:\s*\n\s*)+/g, '$1 ')
     const record: DescriptionDraft = { text: draft, grade: 'pending', displayed: false }
     drafts.push(record)
     saveDrafts(run, drafts)
@@ -199,13 +218,19 @@ function countSentences(draft: string): number {
   return sentences?.length ?? 0
 }
 
+const GRADING_RUBRIC =
+  '- describes tendencies that reflect the given range of each personality trait\n' +
+  '- the description does not contain the names or ranges of traits\n' +
+  '- written in second person in present tense, e.g., you/your\n' +
+  '- the tone is both positive and observational\n' +
+  '- does not have a conclusion or introduction'
+
 async function gradeDescription(
   results: FactorResults,
   draft: string,
   onProgress: ProgressHandler,
 ): Promise<boolean> {
   const tally = countSentences(draft)
-
   if (tally !== 5) {
     console.log(`Draft length check failed (${tally} sentences)`)
     return false
@@ -215,20 +240,18 @@ async function gradeDescription(
 
   const messages: Message[] = [
     {
+      // System prompt with grading rubric
       role: 'system',
-      content: `Grade the quality of the personality description using the following as a rubric:
-- describes tendencies associated with the given range of each factor
-- uses present tense in second person, e.g., you/your
-- does not inlude the names of ranges in the description
-- the tone is observational and avoids speculation
-- the paragraph has neither a conclusion or introduction`,
+      content: `Use this as a rubric for grading descriptions:\n\n${GRADING_RUBRIC}`,
     },
     {
+      // Prompt for grading description drafts
       role: 'user',
-      content: `Respond with "PASS" only if the description follows every rule in the rubric and accurately
-      reflects the provided test results. Otherwise, the output is inaccurate, so respond with "FAIL".
-      Output only one word for the resulting grade: PASS or FAIL.
-      Test results:\n\n${gatherTraitData(results)}\n\nDescription:\n\n${draft}`,
+      content: `Grade the quality of this personality description.\n\nDraft:\n\n"${draft}"
+\nRespond with "PASS" only if the draft follows every rule in the grading rubric and accurately
+reflects the provided results. Otherwise, the output is inaccurate, so respond with "FAIL".
+\nTest results:\n\n${getTraitData(results)}\n\nOutput only one word for the resulting grade,
+PASS or FAIL.`,
     },
   ]
 
@@ -248,7 +271,7 @@ async function gradeDescription(
 
   if (normalizedGrade === 'PASS') return true
   if (normalizedGrade === 'FAIL') return false
-  
+
   // Fail closed default
   return false
 }
