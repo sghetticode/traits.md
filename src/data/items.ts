@@ -1,13 +1,14 @@
-import type { Factor } from '@/factors'
+import type { Factor } from '@/data/factors'
 
+// Stable storage key is in ipip-item-sets/ipip-50-item-scale.md
 export interface Item {
-  id: number // stable storage key in ipip-50-item-scale.md
+  id: number
   text: string
   factor: Factor
   sign: '+' | '-'
 }
 
-// User-facing numbers come from position in this array, not the id
+// UI item numbers come from position in this array, not the id
 export const items: Item[] = [
   { id: 6,
     text: "Don't talk a lot.",
@@ -267,7 +268,4 @@ export const items: Item[] = [
   },
 ]
 
-export const ITEMS_PER_PAGE = 5
-
-// Submit test on last page
-export const LAST_PAGE = Math.ceil(items.length / ITEMS_PER_PAGE) + 1
+export const LAST_PAGE = Math.ceil(items.length / 5) + 1
