@@ -28,8 +28,7 @@ interactions to the person you're working with.
 `
 
   if (description) {
-    // Remove any newlines from the description and replace with a space
-    markdown += `\n${description.trim().replace(/([.!?])(?:\s*\n\s*)+/g, '$1 ')}\n`
+    markdown += `\n${description}\n`
   }
 
   return markdown
