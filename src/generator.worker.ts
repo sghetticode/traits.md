@@ -1,25 +1,12 @@
 import { env, pipeline, type Message, type TextGenerationPipeline } from '@huggingface/transformers'
+// Type-only import is erased at build time, so no main-thread code enters the worker bundle
+import type { GeneratorOptions, WorkerEvent } from './generator'
 
 const MODEL_ID = 'onnx-community/LFM3-1.7B-ONNX'
 // q4f16 needs WebGPU shader-f16 support, q4 fallback
 const DTYPE_FOR = { wasm: 'q8', webgpu: 'q4', 'webgpu-f16': 'q4f16' } as const
 
 type Backend = keyof typeof DTYPE_FOR
-
-// Events this worker sends to the main thread:
-type WorkerEvent =
-  | { type: 'progress'; file: string; percent: number }
-  | { type: 'generating'; label: string }
-  | { type: 'result'; text: string }
-  | { type: 'error'; message: string }
-
-type GenerationOptions = {
-  do_sample?: boolean
-  temperature?: number
-  repetition_penalty?: number
-  max_new_tokens?: number
-  tokenizer_encode_kwargs?: { enable_thinking?: boolean }
-}
 
 // Commands the main thread sends in
 type WorkerCommand =
@@ -28,7 +15,7 @@ type WorkerCommand =
       type: 'generate'
       messages: Message[]
       label?: string
-      options?: GenerationOptions
+      options?: GeneratorOptions
     }
 
 // Self is typed as Window under the project's DOM lib so cast to worker global shape
@@ -113,15 +100,14 @@ workerScope.onmessage = async (ev) => {
       tokenizer_encode_kwargs: { enable_thinking: false },
       // Sampling and logits params for text generation
       do_sample: true,
-      temperature: 0.4,
-      top_k: 50,
-      repetition_penalty: 1.05,
+      temperature: 0.35,
+      top_k: 60,
+      repetition_penalty: 1.1,
       ...command.options,
     })
 
-    const raw = output[0].generated_text.at(-1)?.content
-    const content = typeof raw === 'string' ? stripThinking(raw) : ''
-    if (content.length > 0) {
+    const content = output[0].generated_text.at(-1)?.content
+    if (typeof content === 'string' && content.length > 0) {
       workerScope.postMessage({ type: 'result', text: content })
     } else {
       workerScope.postMessage({ type: 'error', message: 'Model returned empty output' })
@@ -133,14 +119,4 @@ workerScope.onmessage = async (ev) => {
       message: err instanceof Error ? err.message : String(err),
     })
   }
-}
-
-function stripThinking(text: string): string {
-  const open = text.indexOf('<think>')
-  if (open !== -1) text = text.slice(0, open)
-  
-  const close = text.lastIndexOf('</think>')
-  if (close !== -1) text = text.slice(close + '</think>'.length)
-
-  return text
 }

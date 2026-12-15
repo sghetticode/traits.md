@@ -4,15 +4,16 @@ import { setRange } from './lib/scoring'
 
 export type ProgressHandler = (status: string) => void
 
-type GenerationOptions = {
+export type GeneratorOptions = {
   do_sample?: boolean
   temperature?: number
+  top_k?: number
   repetition_penalty?: number
   max_new_tokens?: number
   tokenizer_encode_kwargs?: { enable_thinking?: boolean }
 }
 
-type WorkerEvent =
+export type WorkerEvent =
   | { type: 'progress'; file: string; percent: number }
   | { type: 'generating'; label: string }
   | { type: 'result'; text: string }
@@ -121,7 +122,7 @@ function requestGeneration(
   messages: Message[],
   onProgress: ProgressHandler,
   label: string,
-  options?: GenerationOptions,
+  options?: GeneratorOptions,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     pendingReject?.(new Error('Superseded by a new generation request'))
@@ -133,13 +134,6 @@ function requestGeneration(
     getWorker().postMessage({ type: 'generate', messages, label, options })
   })
 }
-
-const DESC_GEN_RULES =
-  '- describe tendencies that reflect the given range of each personality trait\n' +
-  '- use relevant adjectives in place of ranges (low end, low, mid range, high, high end)\n' +
-  '- write in second person present tense, e.g., you/your\n' +
-  '- use a positive yet observational tone\n' +
-  '- do not write a conclusion or introduction'
 
 // Generate personality description based on trait test results
 export async function generateDescription(
@@ -154,13 +148,17 @@ export async function generateDescription(
     {
       // Local model system prompt
       role: 'system',
-      content: `Follow each of these rules when generating output:\n\n${DESC_GEN_RULES}`,
+      content: 'Your role is to write a personality description. View each trait as a continuous ' +
+        'dimension, rather than a binary. Describe tendencies that closely reflect each trait\'s ' +
+        'range without stating the name of the trait. Use adjectives in place of range labels ' +
+        'when representing the intensity of a trait. Write in second person present tense with ' +
+        'an unbiased and observational tone.'
     },
     {
       // Prompt for generating a description
       role: 'user',
-      content: `Write a personality description based on the following traits. Write one sentence
-for each of them without stating the names or ranges of the traits.\n\n${getTraitData(results)}`,
+      content: 'Write a personality description based on the following results. The description ' +
+      'consists of five sentences, one for each trait.' + '\n\nTraits:\n\n' + getTraitData(results)
     },
   ]
 
@@ -180,9 +178,17 @@ for each of them without stating the names or ranges of the traits.\n\n${getTrai
     }
 
     // Draft description is normalized by replacing post-sentence newlines with a space
-    const draft = (await requestGeneration(messages, onProgress, label))
+    const rawDraft = await requestGeneration(messages, onProgress, label)
+    const draft = stripThinking(rawDraft)
       .trim()
       .replace(/([.!?…]["'”’)\]]*)(?:\s*\n\s*)+/g, '$1 ')
+    // An empty draft counts as a failed attempt, so the loop regenerates instead of giving up
+    if (!draft) {
+      drafts.push({ text: '', grade: 'fail', displayed: false })
+      saveDrafts(run, drafts)
+      console.log(`Draft was empty on attempt ${attempt}/2`)
+      continue
+    }
     const record: DescriptionDraft = { text: draft, grade: 'pending', displayed: false }
     drafts.push(record)
     saveDrafts(run, drafts)
@@ -192,7 +198,7 @@ for each of them without stating the names or ranges of the traits.\n\n${getTrai
       record.grade = passed ? 'pass' : 'fail'
       record.displayed = passed
       saveDrafts(run, drafts)
-      console.log(`Description grade: ${passed ? 'PASS' : 'FAIL'}`)
+      console.log(`Description grade: ${passed ? ' PASS' : ' FAIL'}`)
       if (passed) return draft
     } catch (err) {
       record.grade = 'error'
@@ -203,10 +209,19 @@ for each of them without stating the names or ranges of the traits.\n\n${getTrai
     }
   }
 
-  const last = drafts[drafts.length - 1]!
+  // Fall back to the latest non-empty draft; throw only when every attempt came back empty
+  const last = drafts.findLast((d) => d.text)
+  if (!last) throw new Error('Model returned an empty description')
   last.displayed = true
   saveDrafts(run, drafts)
   return last.text
+}
+
+function stripThinking(text: string): string {
+  const close = text.lastIndexOf('</think>')
+  const answer = close === -1 ? text : text.slice(close + '</think>'.length)
+  const open = answer.indexOf('<think>')
+  return open === -1 ? answer : answer.slice(0, open)
 }
 
 function countSentences(draft: string): number {
@@ -218,12 +233,18 @@ function countSentences(draft: string): number {
   return sentences?.length ?? 0
 }
 
+// Find occurrences of range labels in description
+function findRangeLabels(draft: string): string[] {
+  // Regex to find low end, low-end, high end, high-end
+  return draft.match(/\b(?:low|high)[\s-]end\b/gi) ?? []
+}
+
 const GRADING_RUBRIC =
-  '- describes tendencies that reflect the given range of each personality trait\n' +
-  '- the description does not contain the names or ranges of traits\n' +
-  '- written in second person in present tense, e.g., you/your\n' +
-  '- the tone is both positive and observational\n' +
-  '- does not have a conclusion or introduction'
+  '- accurately describes tendencies associated with the range of each personality trait\n' +
+  '- uses adjectives to represent trait ranges (low, mid range, high)\n' +
+  '- description is written in second person present tense, e.g., you/your\n' +
+  '- avoids stating the names of traits in the description\n' +
+  '- the tone is both unbiased and observational'
 
 async function gradeDescription(
   results: FactorResults,
@@ -232,46 +253,54 @@ async function gradeDescription(
 ): Promise<boolean> {
   const tally = countSentences(draft)
   if (tally !== 5) {
-    console.log(`Draft length check failed (${tally} sentences)`)
+    console.log(`Draft length grade: FAIL (${tally} sentences)`)
     return false
   } else {
-    console.log(`Draft length check passed (${tally} sentences)`)
+    console.log('Draft length grade: PASS')
+  }
+
+  const labels = findRangeLabels(draft)
+  if (labels.length > 0) {
+    console.log(`Range labels grade: FAIL (${labels.join(', ')})`)
+    return false
+  } else {
+    console.log('Range labels grade: PASS')
   }
 
   const messages: Message[] = [
     {
       // System prompt with grading rubric
       role: 'system',
-      content: `Use this as a rubric for grading descriptions:\n\n${GRADING_RUBRIC}`,
+      content: 'Your role is to grade a personality description against the provided rubric and ' +
+        'trait results.' + '\n\nRubric:\n\n' + GRADING_RUBRIC + '\n\nTraits:\n\n' +
+        getTraitData(results)
     },
     {
       // Prompt for grading description drafts
       role: 'user',
-      content: `Grade the quality of this personality description.\n\nDraft:\n\n"${draft}"
-\nRespond with "PASS" only if the draft follows every rule in the grading rubric and accurately
-reflects the provided results. Otherwise, the output is inaccurate, so respond with "FAIL".
-\nTest results:\n\n${getTraitData(results)}\n\nOutput only one word for the resulting grade,
-PASS or FAIL.`,
+      content: 'Grade the following personality description.' + '\n\nDraft:\n\n' + draft + '\n\n' +
+        'If the draft follows every rule in the rubric, reply with PASS. Otherwise, reply with ' +
+        'FAIL. Only respond with one word for the grade: PASS or FAIL.'
     },
   ]
 
   const grade = await requestGeneration(messages, onProgress, 'Running accuracy check...', {
     do_sample: false,
-    max_new_tokens: 24,
+    max_new_tokens: 16,
     tokenizer_encode_kwargs: { enable_thinking: false },
   })
 
-  const normalizedGrade = grade
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .at(-1)
-    ?.toUpperCase()
-    .replace(/[^A-Z]/g, '')
+  return parseFinal(grade)
+}
 
-  if (normalizedGrade === 'PASS') return true
-  if (normalizedGrade === 'FAIL') return false
+function parseFinal(grade: string): boolean {
+  const answer = stripThinking(grade)
+  const verdicts = new Set(
+    Array.from(answer.matchAll(/\b(PASS|FAIL)\b/gi), (match) => match[1]!.toUpperCase()),
+  )
 
-  // Fail closed default
+  // Fails closed when the reply has no verdict or names both, so ambiguous grades never pass
+  if (verdicts.size === 1) return verdicts.has('PASS')
+  console.log(`gradeDescription() returned no valid output: ${JSON.stringify(grade)}`)
   return false
 }
