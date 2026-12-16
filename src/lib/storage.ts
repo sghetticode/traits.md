@@ -90,7 +90,7 @@ export function loadSession(): Session {
 
   localStorage.removeItem('testSubmitted')
 
-  // Saved results win outright: show them, and drop the finished test's progress
+  // Saved results win outright
   const results = readResults()
   if (results) {
     localStorage.removeItem('selectedAnswers')
@@ -105,6 +105,7 @@ export function loadSession(): Session {
     }
   }
 
+  // New sessions start on test page 0 with testStarted set to false
   const started = localStorage.getItem('testStarted') === 'true'
   const page = Number(localStorage.getItem('activeTestPage'))
 
@@ -117,7 +118,7 @@ export function loadSession(): Session {
   }
 }
 
-// Save session to localStorage, remove keys with empty values
+// Save session to localStorage and remove keys with empty values
 export function saveSession(session: Session) {
   if (session.results && !session.started && !Object.keys(session.answers).length) {
     localStorage.removeItem('activeTestPage')
@@ -125,11 +126,7 @@ export function saveSession(session: Session) {
     localStorage.setItem('activeTestPage', String(session.page))
   }
 
-  if (session.started) {
-    localStorage.setItem('testStarted', 'true')
-  } else {
-    localStorage.removeItem('testStarted')
-  }
+  localStorage.setItem('testStarted', String(session.started))
 
   if (Object.keys(session.answers).length) {
     localStorage.setItem('selectedAnswers', JSON.stringify(session.answers))
