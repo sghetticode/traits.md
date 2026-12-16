@@ -6,8 +6,8 @@ export function HowItWorksAccordion() {
   return (
     <section
       id="how-it-works"
-      className="w-full overflow-hidden rounded-2xl bg-mist-500/75 p-1 text-lg shadow-sm
-        shadow-mist-800/50 md:max-lg:mx-auto md:max-lg:w-9/10 lg:col-start-2 lg:row-start-2
+      className="w-full overflow-hidden rounded-2xl bg-slate-500/75 p-1 text-lg shadow-sm
+        shadow-slate-800/50 md:max-lg:mx-auto md:max-lg:w-9/10 lg:col-start-2 lg:row-start-2
         lg:self-start lg:rounded-t-md"
     >
       <Accordion
@@ -39,7 +39,7 @@ export function HowItWorksAccordion() {
           </AccordionPrimitive.Header>
           <AccordionContent className="pr-8 pb-4 pl-4 text-lg">
             <p
-              className="border-l-[3px] border-l-mist-400/80 pl-4 text-justify leading-normal
+              className="border-l-[3px] border-l-slate-400/80 pl-4 text-justify leading-normal
                 font-light lg:text-xl"
             >
               The results of the trait test are separated into five factors, known as the

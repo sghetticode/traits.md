@@ -1,4 +1,4 @@
-import { items, ITEMS_PER_PAGE, type Item } from '@/data/items'
+import { items, type Item } from '@/data/items'
 import { RATINGS, type Rating } from '@/data/ratings'
 import type { Answers } from '@/lib/scoring'
 import { RatingRadioGroup } from '@/components/RatingRadioGroup'
@@ -11,15 +11,15 @@ interface ItemPanelProps {
 
 // One page of five items, each followed by a row of rating radios
 export function ItemPanel({ page, answers, onAnswer }: ItemPanelProps) {
-  const start = (page - 1) * ITEMS_PER_PAGE
-  const pageItems = items.slice(start, start + ITEMS_PER_PAGE)
+  const start = (page - 1) * 5
+  const pageItems = items.slice(start, start + 5)
 
   return (
     <div className="h-full min-h-140 p-2">
       <table
         className={`w-full table-fixed border-separate border-spacing-0 text-left text-sm
           md:text-base 2xl:text-lg [&_tbody_tr:not(:last-child)>*]:border-b [&_thead]:font-semibold
-          [&_thead]:whitespace-nowrap [&_thead_tr>*]:border-b [&_tr>*]:border-b-mist-500/50
+          [&_thead]:whitespace-nowrap [&_thead_tr>*]:border-b [&_tr>*]:border-b-slate-500/50
           [&_tr>*]:px-4 [&_tr>*]:py-3 [&_tr>*]:align-middle max-sm:[&_tr>*]:px-1`}
       >
         <colgroup>
@@ -76,8 +76,8 @@ function ItemRows({ item, position, value, onAnswer }: ItemRowsProps) {
   return (
     <>
       <tr>
-        <td className="text-mist-600">{position}.</td>
-        <td id={textId} className="text-mist-600">
+        <td className="text-slate-600">{position}.</td>
+        <td id={textId} className="text-slate-600">
           {item.text}
         </td>
       </tr>

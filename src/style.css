@@ -8,7 +8,7 @@
 
 @theme {
   --font-rubik: 'Rubik', ui-sans-serif;
-  --text-neutral: oklch(92.2% 0 none);
+  --text-lgray: oklch(92.8% 0.006 264.531);
 }
 
 /* Keeps labels aligned over radio columns */
@@ -56,9 +56,9 @@
     @apply text-green-800/70;
   }
 
-  /* Checked fill: the dot takes the item's text color when Radix sets data-state */
+  /* Radio button checked fill */
   [role='radio'][data-state='checked'] {
-    @apply text-neutral-100/80;
+    @apply text-gray-100/80;
   }
 }
 
@@ -84,33 +84,10 @@
   --color-ring: var(--ring);
 }
 
-/* Tokens set the color family only; components keep their exact alpha as utilities (bg-mist-500/70) */
-:root {
-  --radius: 0.5rem;
-  --background: var(--color-mist-800);
-  --foreground: var(--color-neutral-200);
-  --card: var(--color-mist-500);
-  --card-foreground: var(--color-neutral-200);
-  --popover: var(--color-mist-700);
-  --popover-foreground: var(--color-neutral-200);
-  --primary: var(--color-mist-500);
-  --primary-foreground: var(--color-neutral-100);
-  --secondary: var(--color-mist-600);
-  --secondary-foreground: var(--color-neutral-100);
-  --muted: var(--color-mist-600);
-  --muted-foreground: var(--color-mist-400);
-  --accent: var(--color-mist-600);
-  --accent-foreground: var(--color-neutral-100);
-  --destructive: var(--color-orange-800);
-  --border: var(--color-mist-600);
-  --input: var(--color-mist-600);
-  --ring: var(--color-mist-400);
-}
-
 @layer base {
   html {
     background-color: oklch(27.5% 0.011 216.9);
-    color: var(--text-neutral);
+    color: var(--text-lgray);
     color-scheme: dark;
     scrollbar-color: color-mix(in oklch, currentColor 35%, transparent) transparent;
   }
@@ -120,4 +97,27 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* Tokens set the color family only. Components keep their exact alpha as utilities (bg-slate-500/70). */
+:root {
+  --radius: 0.5rem;
+  --background: var(--color-slate-800);
+  --foreground: var(--color-gray-200);
+  --card: var(--color-slate-500);
+  --card-foreground: var(--color-gray-200);
+  --popover: var(--color-slate-700);
+  --popover-foreground: var(--color-gray-200);
+  --primary: var(--color-slate-500);
+  --primary-foreground: var(--color-gray-100);
+  --secondary: var(--color-slate-600);
+  --secondary-foreground: var(--color-gray-100);
+  --muted: var(--color-slate-600);
+  --muted-foreground: var(--color-slate-400);
+  --accent: var(--color-slate-600);
+  --accent-foreground: var(--color-gray-100);
+  --destructive: var(--color-orange-800);
+  --border: var(--color-slate-600);
+  --input: var(--color-slate-600);
+  --ring: var(--color-slate-400);
 }

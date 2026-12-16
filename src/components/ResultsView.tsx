@@ -1,4 +1,4 @@
-import { factors, factorNames, type FactorResults } from '@/factors'
+import { factors, factorNames, type FactorResults } from '@/data/factors'
 import { Button } from '@/components/ui/button'
 import { Header } from '@/components/Header'
 
@@ -15,25 +15,25 @@ export function ResultsView({ results, description, onDownload }: ResultsViewPro
       <div className="mx-auto mt-12 flex w-full flex-col md:w-[85vw] lg:mt-16 xl:w-[75vw]">
         <div
           id="results-card"
-          className="mb-8 flex flex-col gap-3 self-start rounded-xl bg-mist-400/75 p-3
+          className="mb-8 flex flex-col gap-3 self-start rounded-xl bg-slate-400/80 p-3
             lg:flex-row"
         >
           <div id="table-wrapper" className="min-w-0">
             <table
               className={`h-full w-full table-auto border-separate border-spacing-0 rounded-2xl
-                border border-mist-600/60 bg-mist-500/50 text-left
+                border border-slate-600/60 bg-slate-500/60 text-left
                 [&_tbody_tr:not(:last-child)>*]:border-b [&_td:last-child]:text-center
                 [&_th:last-child]:text-center [&_thead]:font-semibold [&_thead]:whitespace-nowrap
-                [&_thead_tr>*]:border-b [&_tr>*]:border-b-mist-600/40 [&_tr>*]:px-4 [&_tr>*]:py-3
+                [&_thead_tr>*]:border-b [&_tr>*]:border-b-slate-600/40 [&_tr>*]:px-4 [&_tr>*]:py-3
                 [&_tr>*]:align-middle`}
             >
-              <thead className="text-lg tracking-wider text-mist-800/75 lg:text-xl">
+              <thead className="text-lg tracking-wider text-slate-800/75 lg:text-xl">
                 <tr>
                   <th>Factor (Trait)</th>
                   <th>Average Response</th>
                 </tr>
               </thead>
-              <tbody className="text-base text-mist-800/75 lg:text-lg">
+              <tbody className="text-base text-slate-800/75 lg:text-lg">
                 {factors.map((factor) => (
                   <tr key={factor}>
                     <td>{factorNames[factor]}</td>
@@ -45,16 +45,17 @@ export function ResultsView({ results, description, onDownload }: ResultsViewPro
           </div>
           {description && (
             <div
-              className="min-w-0 flex-2 rounded-2xl border border-mist-600/70 bg-mist-500/50
-                p-4 text-justify text-lg text-neutral-300/75 lg:text-xl"
+              className="min-w-0 flex-2 rounded-2xl border border-slate-600/60 bg-slate-500/60
+                p-4 text-justify text-lg text-gray-200/90 lg:text-xl"
             >
               <p>{description}</p>
             </div>
           )}
         </div>
         <div
-          className="mb-8 w-fit rounded-xl border-t border-r border-mist-500/50 bg-mist-700/80
-            p-4 text-neutral-200/90 shadow-sm shadow-mist-900/50 sm:max-w-2xl lg:max-w-3xl"
+          id="steps-card"
+          className="mb-8 w-fit rounded-xl border-t border-r border-slate-400/20 bg-slate-700/80
+            p-4 text-gray-200/80 shadow-sm shadow-slate-900/50 sm:max-w-2xl lg:max-w-3xl"
         >
           <h3 className="mb-3 text-lg font-normal lg:text-xl">
             To use your traits with an agent:
@@ -67,10 +68,9 @@ export function ResultsView({ results, description, onDownload }: ResultsViewPro
                 onClick={onDownload}
                 aria-label="Download your TRAITS.md"
                 variant="ghost"
-                className={`disabled:text-glacier/20 ml-2 h-9 cursor-pointer rounded-2xl
-                  border-none bg-mist-500/75 text-sm font-normal shadow-sm shadow-mist-900/60
-                  text-shadow-[0_0.5px_oklch(100%_0_0/0.15)] hover:bg-mist-500 hover:text-inherit
-                  disabled:opacity-100 lg:h-10 lg:text-base`}
+                className={`ml-2 h-9 cursor-pointer rounded-2xl border-none bg-slate-500/75
+                  text-sm font-normal shadow-sm shadow-slate-900/60 hover:bg-slate-500
+                  hover:text-inherit lg:h-10 lg:text-base`}
               >
                 TRAITS.md
               </Button>

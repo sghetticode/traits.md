@@ -11,9 +11,8 @@ interface TestNavProps {
   onNext: () => void
 }
 
-const navButtonClass = cn(`cursor-pointer font-semibold text-shadow-[0_0.5px_oklch(100%_0_0/0.15)]
-  h-8 px-2.5 border-none rounded-none text-xs
-  shadow-none lg:h-9 lg:px-3 hover:bg-mist-600/70`)
+const navButtonClass = cn(`cursor-pointer font-semibold h-8 px-2.5 border-none rounded-none text-xs
+  shadow-none lg:h-9 lg:px-3 hover:bg-slate-600/80`)
 
 export function TestNav({ page, onGoto, onPrev, onNext }: TestNavProps) {
   return (
@@ -28,7 +27,7 @@ export function TestNav({ page, onGoto, onPrev, onNext }: TestNavProps) {
         onClick={onPrev}
         aria-label="Previous page"
         variant="ghost"
-        className={cn(navButtonClass, 'bg-mist-700/80')}
+        className={cn(navButtonClass, 'bg-slate-700/80')}
       >
         &lt;
       </Button>
@@ -41,7 +40,7 @@ export function TestNav({ page, onGoto, onPrev, onNext }: TestNavProps) {
             aria-current={active ? 'page' : undefined}
             key={n}
             variant="ghost"
-            className={cn(navButtonClass, active ? 'bg-mist-600/70' : 'bg-mist-700/80')}
+            className={cn(navButtonClass, active ? 'bg-slate-600/80' : 'bg-slate-700/80')}
           >
             {n}
           </Button>
@@ -53,7 +52,7 @@ export function TestNav({ page, onGoto, onPrev, onNext }: TestNavProps) {
         onClick={onNext}
         aria-label="Next page"
         variant="ghost"
-        className={cn(navButtonClass, 'bg-mist-700/80')}
+        className={cn(navButtonClass, 'bg-slate-700/80')}
       >
         &gt;
       </Button>

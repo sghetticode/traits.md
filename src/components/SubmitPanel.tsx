@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { cn } from '@/lib/utils'
 import { items } from '@/data/items'
-import { answeredCount, type Answers } from '@/lib/scoring'
+import { itemsRated, type Answers } from '@/lib/scoring'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 
@@ -13,7 +12,7 @@ interface SubmitPanelProps {
 }
 
 export function SubmitPanel({ answers, scoring, progressText, onSubmit }: SubmitPanelProps) {
-  const remaining = items.length - answeredCount(answers)
+  const remaining = items.length - itemsRated(answers)
   const scoringRef = useRef<HTMLDivElement>(null)
 
   // Move focus to the scoring panel once it's on screen.
@@ -31,20 +30,20 @@ export function SubmitPanel({ answers, scoring, progressText, onSubmit }: Submit
           className="grid h-full min-h-138 place-content-center place-items-center gap-5
             2xl:min-h-150"
         >
-          <span className="text-xl font-medium text-mist-600 md:text-2xl">
+          <span className="text-xl font-medium text-slate-600 md:text-2xl">
             Scoring your trait test
           </span>
           <Spinner className="size-8" />
-          <p className="text-base text-mist-600 italic md:text-xl" role="status">
+          <p className="text-base text-slate-600 italic md:text-xl" role="status">
             {progressText}
           </p>
         </div>
       ) : (
         <>
-          <h3 className="text-2xl font-medium text-mist-600/90 md:text-3xl">Submit your answers</h3>
+          <h3 className="text-2xl font-medium text-slate-600/90 md:text-3xl">Submit your answers</h3>
           {remaining > 0 && (
             <p
-              className="mt-2 text-base text-orange-800 italic sm:text-lg xl:text-xl 2xl:text-2xl"
+              className="mt-2 text-base text-orange-800/80 italic sm:text-lg xl:text-xl 2xl:text-2xl"
               role="alert"
             >
               Rate every item to submit ({remaining} left)
@@ -57,9 +56,8 @@ export function SubmitPanel({ answers, scoring, progressText, onSubmit }: Submit
             aria-label="Submit"
             disabled={remaining > 0}
             variant="ghost"
-            className={`disabled:text-glacier/20 mt-4 h-12 cursor-pointer rounded-md border-none
-              bg-mist-500/70 p-3 text-lg font-normal shadow-none
-              text-shadow-[0_0.5px_oklch(100%_0_0/0.15)] hover:bg-mist-500/90 disabled:opacity-100`}
+            className={`disabled:text-slate-600 mt-4 h-12 cursor-pointer rounded-md border-none
+              bg-slate-500/80 p-3 text-lg font-normal shadow-none hover:bg-slate-600/80`}
           >
             Submit
           </Button>
